@@ -102,12 +102,28 @@ export interface Transport {
   from_attraction_id: string
   to_attraction_id: string
   transport_type: TransportType
+  transport_name?: string
   duration: number
   distance: number
+  cost?: number
   route_info?: string
   route_details?: {
     path?: Array<[number, number]>
+    points?: Array<[number, number]>
+    transportName?: string
+    lineNames?: string[]
+    isEstimated?: boolean
+    steps?: Array<{
+      instruction: string
+      distance: number
+      duration: number
+      transportType?: string
+      lineName?: string
+      stations?: string[]
+      path?: Array<[number, number]>
+    }>
   }
+  recommendation_reason?: string
   from_attraction: Attraction
   to_attraction: Attraction
 }

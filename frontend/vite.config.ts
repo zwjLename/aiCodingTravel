@@ -40,6 +40,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: p => p.replace(/^\/reviews/, '/api/reviews'),
       },
+      '/routes': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+        rewrite: p => p.replace(/^\/routes/, '/api/routes'),
+      },
     },
   },
   build: {

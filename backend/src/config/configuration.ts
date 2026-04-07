@@ -40,7 +40,7 @@ export default () => ({
 
   // 高德地图配置
   amap: {
-    key: envLocal.AMAP_KEY || process.env.AMAP_KEY,
+    key: envLocal.AMAP_KEY || envLocal.VITE_AMAP_KEY || process.env.AMAP_KEY,
     securityConfig: envLocal.AMAP_SECURITY_CONFIG || process.env.AMAP_SECURITY_CONFIG,
   },
 

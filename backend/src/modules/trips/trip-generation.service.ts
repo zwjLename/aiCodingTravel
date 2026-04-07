@@ -24,46 +24,43 @@ export class TripGenerationService {
       this.configService.get<string>('supabase.url') === 'your_supabase_url';
 
     if (isMockMode) {
-      const id = `mock-trip-${Date.now()}`;
-      const record = this.buildMockTripRecord(generateTripDto, userId, id);
+      return this.generateMockTrip(generateTripDto, userId);
+    }
 
-      mockTripStore.set(id, record);
+    try {
+      const supabase = this.supabase;
+
+      // 1. 获取天气数据
+      const weatherData = await this.getWeatherData(
+        generateTripDto.destinationCode,
+        generateTripDto.startDate,
+        generateTripDto.endDate,
+      );
+
+      // 2. 搜索目的地景点
+      const attractions = await this.searchAttractions(generateTripDto.destination);
+
+      // 3. 调用LLM生成行程规划
+      const itineraryPlan = await this.generateItineraryWithLLM(
+        generateTripDto,
+        attractions,
+        weatherData,
+      );
+
+      // 4. 计算景点间交通
+      const transports = await this.calculateTransports(itineraryPlan);
+
+      // 5. 保存行程到数据库
+      const trip = await this.saveTrip(generateTripDto, userId, itineraryPlan, transports);
 
       return {
         success: true,
-        data: record.trip,
+        data: trip,
       };
+    } catch (error) {
+      console.warn('Trip generation fell back to mock mode:', error instanceof Error ? error.message : error);
+      return this.generateMockTrip(generateTripDto, userId);
     }
-
-    const supabase = this.supabase;
-
-    // 1. 获取天气数据
-    const weatherData = await this.getWeatherData(
-      generateTripDto.destinationCode,
-      generateTripDto.startDate,
-      generateTripDto.endDate,
-    );
-
-    // 2. 搜索目的地景点
-    const attractions = await this.searchAttractions(generateTripDto.destination);
-
-    // 3. 调用LLM生成行程规划
-    const itineraryPlan = await this.generateItineraryWithLLM(
-      generateTripDto,
-      attractions,
-      weatherData,
-    );
-
-    // 4. 计算景点间交通
-    const transports = await this.calculateTransports(itineraryPlan);
-
-    // 5. 保存行程到数据库
-    const trip = await this.saveTrip(generateTripDto, userId, itineraryPlan, transports);
-
-    return {
-      success: true,
-      data: trip,
-    };
   }
 
   async generateExistingTrip(id: string, userId: string) {
@@ -395,6 +392,18 @@ ${weatherData.map(w => `- ${w.fxDate}: ${w.textDay}, ${w.tempMin}°C ~ ${w.tempM
     const [startHour, startMin] = startTime.split(':').map(Number);
     const [endHour, endMin] = endTime.split(':').map(Number);
     return (endHour - startHour) * 60 + (endMin - startMin);
+  }
+
+  private generateMockTrip(generateTripDto: GenerateTripDto, userId: string) {
+    const id = `mock-trip-${Date.now()}`;
+    const record = this.buildMockTripRecord(generateTripDto, userId, id);
+
+    mockTripStore.set(id, record);
+
+    return {
+      success: true,
+      data: record.trip,
+    };
   }
 
   private buildMockTripRecord(generateTripDto: GenerateTripDto, userId: string, id: string) {

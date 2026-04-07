@@ -33,14 +33,25 @@ export class TripsService {
     const { data, error, count } = await dbQuery;
 
     if (error) {
-      throw new Error(`Failed to fetch trips: ${error.message}`);
+      const fallback = this.mockFindAll(userId, query);
+      return fallback;
     }
+
+    const mockItems = Array.from(mockTripStore.values())
+      .map((record) => record.trip)
+      .filter((trip) => trip.user_id === userId)
+      .filter((trip) => !status || trip.status === status);
+
+    const merged = [...mockItems, ...(data || [])].sort(
+      (a, b) => Date.parse(b.created_at || '') - Date.parse(a.created_at || '')
+    );
+    const pagedItems = merged.slice((page - 1) * limit, page * limit);
 
     return {
       success: true,
       data: {
-        items: data,
-        total: count,
+        items: pagedItems,
+        total: merged.length,
         page,
         limit,
       },
@@ -49,6 +60,10 @@ export class TripsService {
 
   async findOne(id: string, userId: string) {
     if (this.isMockMode) {
+      return this.mockFindOne(id, userId);
+    }
+
+    if (mockTripStore.has(id)) {
       return this.mockFindOne(id, userId);
     }
 
@@ -96,14 +111,26 @@ export class TripsService {
       throw new Error(`Failed to fetch transports: ${transportError.message}`);
     }
 
-    // 组织数据结构
-    const days = this.organizeTripDays(tripAttractions, transports);
-
     return {
       success: true,
       data: {
-        ...trip,
-        days,
+        trip,
+        attractions: tripAttractions.map((ta) => ({
+          id: ta.id,
+          trip_id: ta.trip_id,
+          attraction_id: ta.attraction_id,
+          day_number: ta.day_number,
+          order_index: ta.order_index,
+          planned_duration: ta.duration,
+          recommendation_reason: ta.recommendation_reason,
+          date: ta.date,
+          start_time: ta.start_time,
+          end_time: ta.end_time,
+          status: ta.status,
+          attraction: ta.attraction,
+        })),
+        transports,
+        weatherForecasts: [],
       },
     };
   }

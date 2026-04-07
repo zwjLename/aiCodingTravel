@@ -1,0 +1,6 @@
+export { default as HomePage } from './Home'
+export { default as LoginPage } from './Login'
+export { default as RegisterPage } from './Register'
+export { default as TripPlannerPage } from './TripPlanner'
+export { default as TripDetailPage } from './TripDetail'
+export { default as MyTripsPage } from './MyTrips'

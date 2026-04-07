@@ -1,0 +1,21 @@
+ed25519-private.pem
+ed25519-public.pem
+# environment files
+.env*
+**/.env*
+
+# dependencies and builds
+node_modules/
+dist/
+build/
+.next/
+.vercel/
+
+# Trae IDE artifacts
+.trae/
+
+# macOS
+.DS_Store
+
+# logs
+*.log
